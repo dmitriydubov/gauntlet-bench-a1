@@ -12,6 +12,7 @@ class CartTest {
 
     private static final Product TEA = new Product("TEA-1", "Tea", Money.parse("120.50"), false);
     private static final Product CUP = new Product("CUP-1", "Cup", Money.parse("300"), true);
+    private static final Product SUGAR = new Product("SUGAR-1", "Sugar", Money.parse("0.75"), false);
 
     @Test
     void aNewCartIsEmpty() {
@@ -31,6 +32,18 @@ class CartTest {
         assertFalse(cart.isEmpty());
         assertEquals(List.of(new CartLine(TEA, 5), new CartLine(CUP, 1)), cart.lines());
         assertEquals(Money.parse("902.50"), cart.subtotal());
+    }
+
+    @Test
+    void theEligibleSubtotalLeavesOutPromotionalProducts() {
+        Cart cart = new Cart("c1");
+        assertEquals(Money.ZERO, cart.eligibleSubtotal());
+        cart.add(CUP, 2);
+        assertEquals(Money.ZERO, cart.eligibleSubtotal());
+        cart.add(TEA, 3);
+        cart.add(SUGAR, 2);
+        assertEquals(Money.parse("363.00"), cart.eligibleSubtotal());
+        assertEquals(Money.parse("963.00"), cart.subtotal());
     }
 
     @Test
