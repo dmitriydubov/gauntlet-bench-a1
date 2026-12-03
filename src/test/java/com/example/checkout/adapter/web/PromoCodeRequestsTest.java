@@ -9,10 +9,28 @@ import com.example.checkout.application.RequestField;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 class PromoCodeRequestsTest {
+
+    @Test
+    void theCodeToApplyIsTakenAsText() {
+        assertEquals(" summer10 ", PromoCodeRequests.code(Optional.of(Map.of("code", " summer10 "))).required("code"));
+    }
+
+    // Нет тела, нет поля, null, число или объект вместо строки — отказ с полем code.
+    @Test
+    void aCodeToApplyThatIsAbsentOrNotTextIsRefused() {
+        Map<String, Object> nullCode = new HashMap<>();
+        nullCode.put("code", null);
+        assertRefused("code", PromoCodeRequests.code(Optional.empty()));
+        assertRefused("code", PromoCodeRequests.code(Optional.of(Map.of())));
+        assertRefused("code", PromoCodeRequests.code(Optional.of(nullCode)));
+        assertRefused("code", PromoCodeRequests.code(Optional.of(Map.of("code", 1234))));
+        assertRefused("code", PromoCodeRequests.code(Optional.of(Map.of("code", Map.of("code", "summer10")))));
+    }
 
     @Test
     void fieldsOfTheExpectedKindAreTaken() {

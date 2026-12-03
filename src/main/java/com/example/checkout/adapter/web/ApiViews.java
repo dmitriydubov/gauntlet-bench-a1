@@ -1,13 +1,17 @@
 package com.example.checkout.adapter.web;
 
-import com.example.checkout.domain.Cart;
+import com.example.checkout.adapter.web.PromoViews.PromoCheckView;
 import com.example.checkout.domain.CartLine;
+import com.example.checkout.domain.CartSnapshot;
 import com.example.checkout.domain.Order;
+import com.example.checkout.domain.PricedCart;
 import com.example.checkout.domain.Product;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * The JSON shapes of the API. Amounts are strings with two decimal places, instants are ISO-8601 in UTC.
+ * JSON-формы API. Суммы — строки с двумя знаками после точки, моменты времени — ISO-8601 в UTC. Ключи идут в порядке
+ * компонентов record.
  */
 final class ApiViews {
 
@@ -40,10 +44,18 @@ final class ApiViews {
         }
     }
 
-    record CartView(String id, List<LineView> items, String subtotal) {
+    /**
+     * Корзина с ценой. {@code promo} — закреплённый промокод с его применимостью, {@code null} в JSON, если промокод
+     * не закреплён.
+     */
+    record CartView(String id, List<LineView> items, String subtotal, String eligibleSubtotal,
+            Optional<PromoCheckView> promo, String discount, String total) {
 
-        static CartView of(Cart cart) {
-            return new CartView(cart.id(), LineView.of(cart.lines()), cart.subtotal().toString());
+        static CartView of(PricedCart priced) {
+            CartSnapshot cart = priced.cart();
+            return new CartView(cart.id(), LineView.of(cart.lines()), cart.subtotal().toString(),
+                    cart.eligibleSubtotal().toString(), priced.promo().map(PromoViews::promoCheck),
+                    priced.discount().toString(), priced.total().toString());
         }
     }
 

@@ -15,8 +15,8 @@
 
 | Пакет | Что | От кого зависит |
 |---|---|---|
-| `domain` | `Money`, `Product`, `Cart`, `CartLine`, `Order`, промокоды: `PromoCode`, `PromoType`, `PromoReason`, `PromoCheck` | ни от кого |
-| `application` | сервисы (`CatalogService`, `CartService`, `OrderService`, `PromoCodeService`, `PromoCheckService`), порты хранилищ, `CheckoutException` | `domain` |
+| `domain` | `Money`, `Product`, `Cart`, `CartLine`, `CartSnapshot`, `Order`, промокоды: `PromoCode`, `PromoType`, `PromoReason`, `PromoCheck`, `PromoCodePinning`; цена корзины: `CartPricing`, `PromoDiscount`, `PricedCart` | ни от кого |
+| `application` | сервисы (`CatalogService`, `CartService`, `CartPrices`, `CartPromoCodeService`, `OrderService`, `PromoCodeService`, `PromoCheckService`), порты хранилищ, `CheckoutException` | `domain` |
 | `adapter.web` | HTTP API, JSON-представления, обработка ошибок | `application`, `domain` |
 | `adapter.memory` | хранилища в памяти | `application`, `domain` |
 | `config` | сборка приложения: бины сервисов, хранилищ, `Clock` | все остальные |
@@ -44,8 +44,12 @@
 | `POST /api/promo-codes` | `{"code", "type", "value", "validFrom", "validTo", "usageLimit", "minOrderAmount", "active"}` | 201, промокод; 400 `VALIDATION` с первым неверным полем; 409 `DUPLICATE_CODE` |
 | `GET /api/promo-codes/{code}` | — | 200, промокод; 404 `NOT_FOUND` |
 | `GET /api/carts/{cartId}/promo-check?code=` | — | 200, `{"code", "applicable", "reason"}`; 400 `VALIDATION` `code`; 404 `NOT_FOUND` |
+| `POST /api/carts/{cartId}/promo-code` | `{"code"}` | 200, корзина с закреплённым промокодом; 400 `VALIDATION` `code` или `body`; 404 `NOT_FOUND`; 422 `PROMO_NOT_APPLICABLE`, `detail` — причина |
+| `DELETE /api/carts/{cartId}/promo-code` | — | 200, корзина без промокода; 404 `NOT_FOUND` |
 
-Корзина: `{"id", "items": [{"sku", "name", "price", "quantity", "total", "promotional"}], "subtotal"}`.
+Корзина: `{"id", "items": [{"sku", "name", "price", "quantity", "total", "promotional"}], "subtotal",
+"eligibleSubtotal", "promo": {"code", "applicable", "reason"}, "discount", "total"}`; `promo` — `null`, если промокод
+не закреплён. Ключи идут в этом порядке во всех ответах с корзиной.
 Заказ: `{"id", "cartId", "items", "subtotal", "total", "createdAt"}`.
 Промокод: `{"code", "type", "value", "validFrom", "validTo", "usageLimit", "usedCount", "minOrderAmount", "active"}`.
 `usedCount` — сколько заказов использовали промокод. Присланное в запросе значение сервис не учитывает: новый промокод
@@ -91,3 +95,22 @@
 | `MIN_ORDER_NOT_MET` | сумма без акционных товаров меньше `minOrderAmount` |
 
 Пустой или отсутствующий параметр `code` — 400 `VALIDATION`, `detail` — `code`; эта проверка идёт раньше поиска корзины.
+
+## Промокод в корзине
+
+`POST /api/carts/{cartId}/promo-code` закрепляет за корзиной применимый промокод вместо прежнего. Код проверяется
+так же, как в проверке применимости. Отказы по порядку: нет `code`, он пустой, не строка JSON или запрос без тела —
+400 `VALIDATION`, `detail` — `code`; тело не JSON-объект — 400 `VALIDATION`, `detail` — `body`; нет корзины — 404;
+промокод не применим — 422 `PROMO_NOT_APPLICABLE`, `detail` — причина, и корзина не меняется. Применение не
+засчитывает использование промокода. `DELETE` снимает промокод, в том числе если его не было.
+
+Каждый ответ с корзиной считает скидку заново по текущему составу корзины и дате запроса по Москве:
+
+- `PERCENT` — сумма без акционных товаров × `value` / 100;
+- `FIXED` — `value`, но не больше суммы без акционных товаров;
+- скидка не больше 30 % `subtotal` — суммы всей корзины вместе с акционными товарами — и не меньше нуля;
+- процент и потолок округляются HALF_EVEN до копеек, `total` = `subtotal` − `discount`.
+
+Закреплённый промокод, который перестал быть применим (например, вышел срок), остаётся закреплённым с
+`applicable: false` и причиной, скидка — `"0.00"`. Добавление товара, закрепление, снятие и чтение одной корзины идут
+под её замком: суммы и промокод одного ответа относятся к одному составу корзины.

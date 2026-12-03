@@ -11,13 +11,12 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Steps of a cart and a promo code check against it: the time in Moscow, the catalogue, the cart and the check.
+ * Шаги корзины и проверки промокода по ней: время по Москве, каталог, корзина и проверка.
  */
 public class PromoCheckSteps {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final int CREATED = 201;
-    private static final int OK = 200;
 
     private final Stand stand;
     private final StandClock clock;
@@ -44,16 +43,12 @@ public class PromoCheckSteps {
 
     @Дано("пустая корзина")
     public void emptyCart() {
-        Stand.Reply reply = stand.post("/api/carts", "");
-        assertEquals(CREATED, reply.status(), reply.body());
-        stand.cartId(reply.json().get("id").stringValue());
+        stand.cartId(stand.createCart());
     }
 
     @Когда("в корзину добавляют товар {word} в количестве {int}")
     public void addItem(String sku, int quantity) {
-        ObjectNode item = JSON.createObjectNode().put("sku", sku).put("quantity", quantity);
-        Stand.Reply reply = stand.post("/api/carts/" + stand.cartId() + "/items", JSON.writeValueAsString(item));
-        assertEquals(OK, reply.status(), reply.body());
+        stand.addItem(stand.cartId(), sku, quantity);
     }
 
     @Когда("проверяют промокод {}")

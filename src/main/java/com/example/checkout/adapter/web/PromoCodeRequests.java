@@ -3,12 +3,13 @@ package com.example.checkout.adapter.web;
 import com.example.checkout.application.PromoCodeDraft;
 import com.example.checkout.application.RequestField;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * Reads the JSON object of a request to create a promo code. Every field keeps the JSON kind the API expects: text
- * for the code, the type, the value, the dates and the minimum, a whole number within {@code int} for the usage
- * limit, {@code true} or {@code false} for the flag. A value of another kind is passed on as malformed, so that the
- * catalogue reports the first invalid field in the order of the request.
+ * Читает JSON-объект запросов с промокодом. Каждое поле сохраняет тип JSON, которого ждёт API: строка для кода, типа,
+ * значения, дат и минимума, целое число в пределах {@code int} для лимита использований, {@code true} или
+ * {@code false} для признака. Значение другого типа передаётся дальше как неверное, чтобы справочник назвал первое
+ * неверное поле в порядке запроса.
  */
 final class PromoCodeRequests {
 
@@ -20,6 +21,13 @@ final class PromoCodeRequests {
                 field(body, "value", String.class), field(body, "validFrom", String.class),
                 field(body, "validTo", String.class), field(body, "usageLimit", Integer.class),
                 field(body, "minOrderAmount", String.class), field(body, "active", Boolean.class));
+    }
+
+    /**
+     * Поле {@code code} запроса на применение промокода к корзине. Запрос без тела — то же, что тело без поля.
+     */
+    static RequestField<String> code(Optional<Map<String, Object>> body) {
+        return body.map(fields -> field(fields, "code", String.class)).orElseGet(RequestField::absent);
     }
 
     private static <T> RequestField<T> field(Map<String, Object> body, String name, Class<T> kind) {

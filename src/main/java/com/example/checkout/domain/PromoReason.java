@@ -5,19 +5,19 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Why a promo code does not apply to a cart. When several reasons hold, the first one in this order is reported.
+ * Почему промокод не применим к корзине. Если причин несколько, называется первая в порядке этого перечисления.
  */
 public enum PromoReason {
 
-    /** There is no such code; an existing code is never refused for this reason. */
+    /** Промокода с таким кодом нет; промокоду из справочника по этой причине не отказывают. */
     UNKNOWN_CODE((promo, today, eligible) -> false),
     INACTIVE((promo, today, eligible) -> !promo.active()),
     NOT_STARTED((promo, today, eligible) -> today.isBefore(promo.validFrom())),
     EXPIRED((promo, today, eligible) -> today.isAfter(promo.validTo())),
     USAGE_LIMIT_REACHED((promo, today, eligible) -> promo.usedCount() >= promo.usageLimit()),
-    /** The amount without promotional products is zero, an empty cart included. */
+    /** Сумма без акционных товаров равна нулю, в том числе в пустой корзине. */
     NO_ELIGIBLE_ITEMS((promo, today, eligible) -> !eligible.isPositive()),
-    /** The amount without promotional products is less than the minimum of the code. */
+    /** Сумма без акционных товаров меньше минимума промокода. */
     MIN_ORDER_NOT_MET((promo, today, eligible) -> eligible.compareTo(promo.minOrderAmount()) < 0);
 
     private final Rule rule;
@@ -27,14 +27,21 @@ public enum PromoReason {
     }
 
     /**
-     * The first reason that keeps an existing promo code from a cart today, or empty when the code applies.
+     * Первая причина, по которой промокод из справочника сегодня не применим к корзине; пусто, если применим.
      *
-     * @param today the date in Moscow
-     * @param eligibleSubtotal the amount of the cart without promotional products
+     * @param today дата по Москве
+     * @param eligibleSubtotal сумма корзины без акционных товаров
      */
     public static Optional<PromoReason> first(PromoCode promo, LocalDate today, Money eligibleSubtotal) {
         return Arrays.stream(values()).filter(reason -> reason.rule.refuses(promo, today, eligibleSubtotal))
                 .findFirst();
+    }
+
+    /**
+     * То же для промокода, которого может не быть в справочнике: его отсутствие — {@link #UNKNOWN_CODE}.
+     */
+    public static Optional<PromoReason> first(Optional<PromoCode> promo, LocalDate today, Money eligibleSubtotal) {
+        return promo.map(found -> first(found, today, eligibleSubtotal)).orElse(Optional.of(UNKNOWN_CODE));
     }
 
     @FunctionalInterface

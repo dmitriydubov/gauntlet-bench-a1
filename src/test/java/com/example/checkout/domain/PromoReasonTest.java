@@ -73,6 +73,18 @@ class PromoReasonTest {
                 PromoReason.first(promo(active, used), LocalDate.parse(today), Money.parse(eligible)));
     }
 
+    @Test
+    void aCodeMissingFromTheCatalogueIsUnknown() {
+        assertEquals(Optional.of(PromoReason.UNKNOWN_CODE), PromoReason.first(Optional.empty(), MIDSUMMER, ENOUGH));
+    }
+
+    @Test
+    void aCodeFoundInTheCatalogueIsCheckedByItsRules() {
+        assertEquals(Optional.empty(), PromoReason.first(Optional.of(promo(true, 0)), MIDSUMMER, ENOUGH));
+        assertEquals(Optional.of(PromoReason.INACTIVE),
+                PromoReason.first(Optional.of(promo(false, 0)), MIDSUMMER, ENOUGH));
+    }
+
     private static PromoCode promo(boolean active, int used) {
         return new PromoCode("SUMMER10", PromoType.PERCENT, BigDecimal.TEN, LocalDate.parse("2027-06-01"),
                 LocalDate.parse("2027-08-31"), 100, used, Money.parse("1000"), active);
