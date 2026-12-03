@@ -147,6 +147,16 @@ class IdempotentOrdersTest {
         assertEquals(List.of(false), keys.doneWhenReleased());
     }
 
+    // Ошибка программы тоже освобождает ключ, и раньше, чем ожидающие узнают исход; сама ошибка выходит как есть.
+    @Test
+    void theKeyIsReleasedBeforeTheOutcomeOfAFailureOfTheProgramIsKnown() {
+        cart("a", true);
+        IllegalStateException broken = new IllegalStateException("the store is down");
+        saveFailure.set(broken);
+        assertSame(broken, assertThrows(IllegalStateException.class, () -> orders.place("a", RequestField.of(KEY))));
+        assertEquals(List.of(false), keys.doneWhenReleased());
+    }
+
     @Test
     void aRequestWithTheSameKeyWaitsForTheFirstAndGetsItsOrder() throws Exception {
         cart("a", true);
