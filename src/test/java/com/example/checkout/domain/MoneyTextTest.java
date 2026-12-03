@@ -13,15 +13,16 @@ import org.junit.jupiter.params.provider.ValueSource;
 class MoneyTextTest {
 
     @Test
-    void anAmountIsReadByTheRulesOfMoney() {
-        assertEquals(Optional.of(Money.parse("99.90")), MoneyText.read(" 99.9 "));
+    void anAmountIsDigitsWithAtMostTwoDecimalPlaces() {
+        assertEquals(Optional.of(Money.parse("99.90")), MoneyText.read("99.9"));
+        assertEquals(Optional.of(Money.parse("0.01")), MoneyText.read("0.01"));
         assertEquals(Optional.of(Money.ZERO), MoneyText.read("0"));
-        assertEquals(Optional.of(Money.parse("10.50")), MoneyText.read("10.500"));
-        assertEquals(Optional.of(Money.parse("-0.01")), MoneyText.read("-0.01"));
+        assertEquals(Optional.of(Money.parse("1000.00")), MoneyText.read("1000"));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"10.005", "ten", "", "   ", "5E2", "1e3", "1E+2147483647", "1E-2", ".5", "10.", "1 000"})
+    @ValueSource(strings = {"10.005", "10.500", "10.000", " 99.9 ", "99.9 ", "+500", "-0.01", "ten", "", "   ", "5E2",
+        "1e3", "1E+2147483647", "1E-2", ".5", "10.", "1 000", "1,50"})
     void aTextThatIsNotAPlainAmountIsNothing(String text) {
         assertEquals(Optional.empty(), MoneyText.read(text));
     }

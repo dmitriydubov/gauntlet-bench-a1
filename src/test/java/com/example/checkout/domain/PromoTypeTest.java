@@ -34,7 +34,7 @@ class PromoTypeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "0.00", "-1", "10.005", "abc", "", "5E2", "1E+2147483647"})
+    @ValueSource(strings = {"0", "0.00", "-1", "10.005", "10.500", "+500", " 500 ", "abc", "", "5E2", "1E+2147483647"})
     void aFixedAmountThatIsNotPositiveRoublesIsNoValue(String text) {
         assertEquals(Optional.empty(), PromoType.FIXED.value(text));
     }

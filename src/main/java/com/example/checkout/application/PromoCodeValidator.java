@@ -75,7 +75,7 @@ final class PromoCodeValidator {
     }
 
     private static Money minOrderAmount(RequestField<String> field) {
-        return MoneyText.read(field.orElse("minOrderAmount", NO_MINIMUM)).filter(amount -> !amount.isNegative())
+        return MoneyText.read(field.orElse("minOrderAmount", NO_MINIMUM))
                 .orElseThrow(() -> CheckoutException.invalid("minOrderAmount"));
     }
 }
