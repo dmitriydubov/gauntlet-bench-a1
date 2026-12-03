@@ -1,38 +1,47 @@
 package com.example.checkout.application;
 
 import com.example.checkout.domain.Cart;
+import com.example.checkout.domain.CartSnapshot;
+import com.example.checkout.domain.PricedCart;
 import com.example.checkout.domain.Product;
 
 /**
- * Carts: creating one, adding products to it, reading it.
+ * Корзины: создание, добавление товара, чтение. Каждый ответ — корзина с ценой по снимку, взятому вместе с
+ * изменением.
  */
 public final class CartService {
 
     private final CartRepository carts;
     private final ProductCatalog catalog;
     private final IdGenerator ids;
+    private final CartPrices prices;
 
-    public CartService(CartRepository carts, ProductCatalog catalog, IdGenerator ids) {
+    public CartService(CartRepository carts, ProductCatalog catalog, IdGenerator ids, CartPrices prices) {
         this.carts = carts;
         this.catalog = catalog;
         this.ids = ids;
+        this.prices = prices;
     }
 
-    public Cart create() {
+    public PricedCart create() {
         Cart cart = new Cart(ids.next());
         carts.save(cart);
-        return cart;
+        return prices.price(cart.snapshot());
     }
 
-    public Cart addItem(String cartId, String sku, int quantity) {
-        Cart cart = get(cartId);
+    public PricedCart addItem(String cartId, String sku, int quantity) {
+        Cart cart = find(cartId);
         Product product = catalog.find(sku).orElseThrow(() -> CheckoutException.notFound("product", sku));
-        cart.add(product, quantity);
+        CartSnapshot added = cart.add(product, quantity);
         carts.save(cart);
-        return cart;
+        return prices.price(added);
     }
 
-    public Cart get(String cartId) {
+    public PricedCart get(String cartId) {
+        return prices.price(find(cartId).snapshot());
+    }
+
+    private Cart find(String cartId) {
         return carts.find(cartId).orElseThrow(() -> CheckoutException.notFound("cart", cartId));
     }
 }

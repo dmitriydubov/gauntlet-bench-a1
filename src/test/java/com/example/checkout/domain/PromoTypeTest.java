@@ -53,6 +53,21 @@ class PromoTypeTest {
                 () -> assertEquals("100", PromoType.PERCENT.value(padded).orElseThrow().toPlainString()));
     }
 
+    // Скидка типа до потолка: процент от суммы без акционных товаров с HALF_EVEN, FIXED — не больше этой суммы.
+    @ParameterizedTest
+    @CsvSource({
+        "PERCENT, 10, 1000.00, 100.00",
+        "PERCENT, 10, 100.25, 10.02",
+        "PERCENT, 100, 999.99, 999.99",
+        "FIXED, 500.00, 1000.00, 500.00",
+        "FIXED, 500.00, 100.00, 100.00",
+        "FIXED, 99.99, 100.00, 99.99"
+    })
+    void eachTypeDiscountsTheAmountWithoutPromotionalProductsByItsRule(PromoType type, String value, String eligible,
+            String discount) {
+        assertEquals(Money.parse(discount), type.discount(new BigDecimal(value), Money.parse(eligible)));
+    }
+
     @Test
     void theTypesAreNamedAsInTheApi() {
         assertEquals("PERCENT", PromoType.PERCENT.name());

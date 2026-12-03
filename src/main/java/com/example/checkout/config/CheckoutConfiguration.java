@@ -4,6 +4,7 @@ import com.example.checkout.adapter.memory.InMemoryCartRepository;
 import com.example.checkout.adapter.memory.InMemoryOrderRepository;
 import com.example.checkout.adapter.memory.InMemoryProductCatalog;
 import com.example.checkout.adapter.memory.InMemoryPromoCodeRepository;
+import com.example.checkout.application.CartPrices;
 import com.example.checkout.application.CartRepository;
 import com.example.checkout.application.CartService;
 import com.example.checkout.application.CatalogService;
@@ -20,8 +21,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Wires the application: the services are plain classes, the adapters are chosen here. Time comes only from the
- * {@link Clock} bean, so that a test can set it.
+ * Сборка приложения: сервисы — обычные классы, адаптеры выбираются здесь. Время берётся только из бина
+ * {@link Clock}, чтобы тест мог его подменить. Сервисы цены и промокода корзины собирает
+ * {@link CartPromoConfiguration}.
  */
 @Configuration
 class CheckoutConfiguration {
@@ -62,8 +64,8 @@ class CheckoutConfiguration {
     }
 
     @Bean
-    CartService cartService(CartRepository carts, ProductCatalog catalog, IdGenerator ids) {
-        return new CartService(carts, catalog, ids);
+    CartService cartService(CartRepository carts, ProductCatalog catalog, IdGenerator ids, CartPrices prices) {
+        return new CartService(carts, catalog, ids, prices);
     }
 
     @Bean

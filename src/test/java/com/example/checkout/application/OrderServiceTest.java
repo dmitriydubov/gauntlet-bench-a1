@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.example.checkout.adapter.memory.InMemoryCartRepository;
 import com.example.checkout.adapter.memory.InMemoryOrderRepository;
 import com.example.checkout.adapter.memory.InMemoryProductCatalog;
-import com.example.checkout.domain.Cart;
+import com.example.checkout.adapter.memory.InMemoryPromoCodeRepository;
 import com.example.checkout.domain.Money;
 import com.example.checkout.domain.Order;
 import java.time.Clock;
@@ -24,20 +24,21 @@ class OrderServiceTest {
     private final InMemoryCartRepository carts = new InMemoryCartRepository();
     private final AtomicInteger counter = new AtomicInteger();
     private final IdGenerator ids = () -> "id-" + counter.incrementAndGet();
-    private final CartService cartService = new CartService(carts, products, ids);
-    private final OrderService orders = new OrderService(carts, new InMemoryOrderRepository(), ids,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    private final CartService cartService = new CartService(carts, products, ids,
+            new CartPrices(new PromoCodeService(new InMemoryPromoCodeRepository()), clock));
+    private final OrderService orders = new OrderService(carts, new InMemoryOrderRepository(), ids, clock);
 
     @Test
     void anOrderTakesWhatTheCartHolds() {
         new CatalogService(products).create("TEA-1", "Tea", "120.50", false);
-        Cart cart = cartService.create();
-        cartService.addItem(cart.id(), "TEA-1", 2);
+        String cartId = cartService.create().cart().id();
+        cartService.addItem(cartId, "TEA-1", 2);
 
-        Order order = orders.place(cart.id());
+        Order order = orders.place(cartId);
 
-        assertEquals(cart.id(), order.cartId());
-        assertEquals(cart.lines(), order.lines());
+        assertEquals(cartId, order.cartId());
+        assertEquals(cartService.get(cartId).cart().lines(), order.lines());
         assertEquals(Money.parse("241.00"), order.subtotal());
         assertEquals(Money.parse("241.00"), order.total());
         assertEquals(NOW, order.createdAt());
@@ -47,15 +48,15 @@ class OrderServiceTest {
     @Test
     void theSameCartCanBeOrderedAgain() {
         new CatalogService(products).create("TEA-1", "Tea", "1", false);
-        Cart cart = cartService.create();
-        cartService.addItem(cart.id(), "TEA-1", 1);
-        assertNotEquals(orders.place(cart.id()).id(), orders.place(cart.id()).id());
+        String cartId = cartService.create().cart().id();
+        cartService.addItem(cartId, "TEA-1", 1);
+        assertNotEquals(orders.place(cartId).id(), orders.place(cartId).id());
     }
 
     @Test
     void anEmptyCartCannotBeOrdered() {
-        Cart cart = cartService.create();
-        CheckoutException e = assertThrows(CheckoutException.class, () -> orders.place(cart.id()));
+        String cartId = cartService.create().cart().id();
+        CheckoutException e = assertThrows(CheckoutException.class, () -> orders.place(cartId));
         assertEquals(CheckoutException.Kind.UNPROCESSABLE, e.kind());
         assertEquals("EMPTY_CART", e.code());
     }
