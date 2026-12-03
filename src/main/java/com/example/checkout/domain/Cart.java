@@ -81,12 +81,6 @@ public final class Cart {
         }
     }
 
-    public boolean isEmpty() {
-        synchronized (lock) {
-            return lines.isEmpty();
-        }
-    }
-
     public Money subtotal() {
         return sumOf(line -> true);
     }

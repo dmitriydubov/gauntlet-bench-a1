@@ -29,7 +29,7 @@ class CartTest {
     void aNewCartIsEmpty() {
         Cart cart = new Cart("c1");
         assertEquals("c1", cart.id());
-        assertTrue(cart.isEmpty());
+        assertTrue(cart.snapshot().lines().isEmpty());
         assertEquals(Money.ZERO, cart.subtotal());
         assertEquals(List.of(), cart.lines());
     }
@@ -40,7 +40,7 @@ class CartTest {
         cart.add(TEA, 2);
         cart.add(CUP, 1);
         cart.add(TEA, 3);
-        assertFalse(cart.isEmpty());
+        assertFalse(cart.snapshot().lines().isEmpty());
         assertEquals(List.of(new CartLine(TEA, 5), new CartLine(CUP, 1)), cart.lines());
         assertEquals(Money.parse("902.50"), cart.subtotal());
     }

@@ -44,7 +44,7 @@ class CartServiceTest {
         PricedCart cart = service.create();
         assertEquals(new PricedCart(new CartSnapshot("cart-1", List.of(), Money.ZERO, Money.ZERO, Optional.empty()),
                 Optional.empty(), Money.ZERO, Money.ZERO), cart);
-        assertTrue(carts.find("cart-1").orElseThrow().isEmpty());
+        assertTrue(carts.find("cart-1").orElseThrow().snapshot().lines().isEmpty());
         assertEquals(cart, service.get("cart-1"));
     }
 

@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class IdempotencyKeyTest {
 
-    private static final String SMILE = "😀";
+    private static final String SMILE = "\uD83D\uDE00";
 
     @Test
     void noKeyIsNoKey() {
@@ -19,13 +19,13 @@ class IdempotencyKeyTest {
 
     // Ключ берётся как прислан: пробелы по краям и регистр остаются.
     @ParameterizedTest
-    @ValueSource(strings = {"order-7f3c", " order-7f3c ", "ORDER-7F3C", " ", "  ​﻿"})
+    @ValueSource(strings = {"order-7f3c", " order-7f3c ", "ORDER-7F3C", "\u00a0", "\u2007\u202f\u200b\ufeff"})
     void aKeyIsTakenAsSent(String key) {
         assertEquals(Optional.of(key), IdempotencyKey.of(RequestField.of(key)));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " ", "   ", "\t\n", " ", "　"})
+    @ValueSource(strings = {"", " ", "   ", "\t\n", "\u2003", "\u3000"})
     void anEmptyOrBlankKeyIsRefused(String key) {
         assertRefused(RequestField.of(key));
     }

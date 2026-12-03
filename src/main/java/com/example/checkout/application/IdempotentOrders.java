@@ -79,14 +79,15 @@ public final class IdempotentOrders {
         try {
             return order.join();
         } catch (CompletionException failure) {
-            throw refusal(failure);
+            throw unwrapped(failure);
         }
     }
 
     /**
-     * Отказ первого запроса доходит до ожидающего тем же отказом; ошибка программы выходит как есть.
+     * Отказ первого запроса доходит до ожидающего тем же отказом. Ошибка программы у первого запроса выходит как
+     * {@link CompletionException}, причина которого — исключение о неудачном оформлении, а не исходная ошибка.
      */
-    private static RuntimeException refusal(CompletionException failure) {
+    private static RuntimeException unwrapped(CompletionException failure) {
         return failure.getCause() instanceof CheckoutException refused ? refused : failure;
     }
 }
