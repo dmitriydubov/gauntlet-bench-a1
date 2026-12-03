@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class MoneyTest {
@@ -36,6 +37,20 @@ class MoneyTest {
     void noAmountIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> Money.parse(null));
         assertThrows(NullPointerException.class, () -> Money.of(null));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   ", "\t"})
+    void aBlankAmountIsRefusedAsEmptyRatherThanAsNotAnAmount(String text) {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> Money.parse(text));
+        assertEquals("the amount is empty", e.getMessage());
+    }
+
+    @Test
+    void differentAmountsHaveDifferentHashCodes() {
+        assertNotEquals(Money.parse("10").hashCode(), Money.parse("10.01").hashCode());
+        assertNotEquals(Money.ZERO.hashCode(), Money.parse("0.01").hashCode());
     }
 
     @Test

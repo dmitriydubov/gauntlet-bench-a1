@@ -40,4 +40,12 @@ public final class Cart {
     public Money subtotal() {
         return lines.values().stream().map(CartLine::total).reduce(Money.ZERO, Money::plus);
     }
+
+    /**
+     * The sum of the lines of products that are not promotional: a promo code discounts only this part.
+     */
+    public Money eligibleSubtotal() {
+        return lines.values().stream().filter(line -> !line.product().promotional()).map(CartLine::total)
+                .reduce(Money.ZERO, Money::plus);
+    }
 }
