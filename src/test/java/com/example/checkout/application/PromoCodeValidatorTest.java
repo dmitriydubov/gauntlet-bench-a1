@@ -104,6 +104,10 @@ class PromoCodeValidatorTest {
                 invalid("type", form -> form.type = RequestField.of("percent")),
                 invalid("value", form -> form.value = RequestField.absent()),
                 invalid("value", form -> form.value = RequestField.of("101")),
+                invalid("value", form -> {
+                    form.type = RequestField.of("FIXED");
+                    form.value = RequestField.of("1E+2147483647");
+                }),
                 invalid("validFrom", form -> form.validFrom = RequestField.absent()),
                 invalid("validFrom", form -> form.validFrom = RequestField.of("2027-06-31")),
                 invalid("validFrom", form -> form.validFrom = RequestField.of("2027-6-1")),
@@ -120,6 +124,8 @@ class PromoCodeValidatorTest {
                 invalid("minOrderAmount", form -> form.minOrderAmount = RequestField.of("-0.01")),
                 invalid("minOrderAmount", form -> form.minOrderAmount = RequestField.of("0.001")),
                 invalid("minOrderAmount", form -> form.minOrderAmount = RequestField.of("much")),
+                invalid("minOrderAmount", form -> form.minOrderAmount = RequestField.of("1E+2147483647")),
+                invalid("minOrderAmount", form -> form.minOrderAmount = RequestField.of("1E3")),
                 invalid("active", form -> form.active = RequestField.malformed()));
     }
 

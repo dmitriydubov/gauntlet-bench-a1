@@ -2,6 +2,7 @@ package com.example.checkout.domain;
 
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -15,7 +16,8 @@ public enum PromoType {
     PERCENT {
         @Override
         public Optional<BigDecimal> value(String text) {
-            return Optional.of(text).filter(DIGITS.asMatchPredicate()).map(BigDecimal::new)
+            Matcher digits = DIGITS.matcher(text);
+            return Optional.of(digits).filter(Matcher::matches).map(match -> new BigDecimal(match.group(1)))
                     .filter(percent -> percent.signum() > 0 && percent.compareTo(WHOLE) <= 0);
         }
     },
@@ -30,7 +32,8 @@ public enum PromoType {
         }
     };
 
-    private static final Pattern DIGITS = Pattern.compile("[0-9]+");
+    /** Leading zeros, then at most three digits: a longer number is never from 1 to 100 and is not read at all. */
+    private static final Pattern DIGITS = Pattern.compile("0*([0-9]{1,3})");
     private static final BigDecimal WHOLE = BigDecimal.valueOf(100);
 
     /**

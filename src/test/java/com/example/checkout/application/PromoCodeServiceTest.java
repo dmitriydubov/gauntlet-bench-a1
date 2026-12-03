@@ -8,6 +8,7 @@ import com.example.checkout.domain.PromoCode;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class PromoCodeServiceTest {
@@ -53,12 +54,13 @@ class PromoCodeServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"winter20", " summer1 ", "ab"})
-    void anUnknownCodeIsNotFound(String code) {
+    @CsvSource({"winter20, promo code WINTER20", "' summer1 ', promo code SUMMER1", "ab, promo code AB",
+        "весна27, promo code ВЕСНА27"})
+    void anUnknownCodeIsNotFound(String code, String detail) {
         promoCodes.create(form.draft());
         CheckoutException e = assertThrows(CheckoutException.class, () -> promoCodes.get(code));
         assertEquals(CheckoutException.Kind.NOT_FOUND, e.kind());
-        assertEquals("promo code " + code.strip().toUpperCase(java.util.Locale.ROOT), e.detail());
+        assertEquals(detail, e.detail());
     }
 
     @Test
