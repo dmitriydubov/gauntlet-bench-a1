@@ -74,6 +74,17 @@ class CartPricingTest {
         assertEquals(Money.parse("1500.00"), priced.total());
     }
 
+    // Промокод другого кода не годится для закреплённого: скидки по нему нет, закреплённый код — UNKNOWN_CODE.
+    @Test
+    void aPromoCodeOfAnotherCodeGivesNoDiscountToThePinnedOne() {
+        PromoCode welcome = new PromoCode("WELCOME", PromoType.FIXED, new BigDecimal("500.00"),
+                LocalDate.parse("2027-01-01"), LocalDate.parse("2027-12-31"), 100, 0, Money.ZERO, true);
+        PricedCart priced = CartPricing.price(cartOf(Optional.of("SUMMER10")), Optional.of(welcome), MIDSUMMER);
+        assertEquals(Optional.of(new PromoCheck("SUMMER10", Optional.of(PromoReason.UNKNOWN_CODE))), priced.promo());
+        assertEquals(Money.ZERO, priced.discount());
+        assertEquals(Money.parse("1500.00"), priced.total());
+    }
+
     private static CartSnapshot cartOf(Optional<String> promoCode) {
         Cart cart = new Cart("c1");
         cart.add(TEA, 1);

@@ -13,8 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Промокод корзины: применение и снятие. Ответ — корзина с ценой, как у остальных запросов корзины. Тело без поля
- * {@code code}, запрос без тела и {@code code} не строкой отклоняются с полем {@code code}; тело, которое не читается
- * как JSON-объект, — с подробностью {@code body}.
+ * {@code code}, запрос без тела, тело {@code null} и {@code code} не строкой отклоняются с полем {@code code}: тело
+ * {@code null}, как и {@code null} в поле, значит отсутствие. Другое тело, которое не читается как JSON-объект,
+ * отклоняется с подробностью {@code body}.
  */
 @RestController
 @RequestMapping("/api/carts/{cartId}/promo-code")

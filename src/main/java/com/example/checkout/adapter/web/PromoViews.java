@@ -3,11 +3,12 @@ package com.example.checkout.adapter.web;
 import com.example.checkout.domain.PromoCheck;
 import com.example.checkout.domain.PromoCode;
 import com.example.checkout.domain.PromoReason;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import java.util.Optional;
 
 /**
- * The JSON shapes of promo codes. The value is text: a whole number for a percentage, an amount with kopecks for a
- * fixed discount; dates are {@code YYYY-MM-DD}; an empty reason is written as {@code null}.
+ * JSON-формы промокодов. Значение — текст: целое число у процента, сумма с копейками у фиксированной скидки; даты —
+ * {@code ГГГГ-ММ-ДД}; пустая причина пишется как {@code null}.
  */
 final class PromoViews {
 
@@ -18,6 +19,10 @@ final class PromoViews {
             int usedCount, String minOrderAmount, boolean active) {
     }
 
+    /**
+     * Применимость промокода: ответ проверки и {@code promo} в корзине. Порядок ключей задан явно.
+     */
+    @JsonPropertyOrder({"code", "applicable", "reason"})
     record PromoCheckView(String code, boolean applicable, Optional<PromoReason> reason) {
     }
 

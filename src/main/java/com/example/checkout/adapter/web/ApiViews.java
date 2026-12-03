@@ -1,6 +1,7 @@
 package com.example.checkout.adapter.web;
 
 import com.example.checkout.adapter.web.PromoViews.PromoCheckView;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.example.checkout.domain.CartLine;
 import com.example.checkout.domain.CartSnapshot;
 import com.example.checkout.domain.Order;
@@ -10,8 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * JSON-формы API. Суммы — строки с двумя знаками после точки, моменты времени — ISO-8601 в UTC. Ключи идут в порядке
- * компонентов record.
+ * JSON-формы API. Суммы — строки с двумя знаками после точки, моменты времени — ISO-8601 в UTC.
  */
 final class ApiViews {
 
@@ -46,8 +46,9 @@ final class ApiViews {
 
     /**
      * Корзина с ценой. {@code promo} — закреплённый промокод с его применимостью, {@code null} в JSON, если промокод
-     * не закреплён.
+     * не закреплён. Порядок ключей — часть API и задан явно, а не умолчаниями сортировки Jackson.
      */
+    @JsonPropertyOrder({"id", "items", "subtotal", "eligibleSubtotal", "promo", "discount", "total"})
     record CartView(String id, List<LineView> items, String subtotal, String eligibleSubtotal,
             Optional<PromoCheckView> promo, String discount, String total) {
 
