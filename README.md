@@ -48,7 +48,8 @@
 Корзина: `{"id", "items": [{"sku", "name", "price", "quantity", "total", "promotional"}], "subtotal"}`.
 Заказ: `{"id", "cartId", "items", "subtotal", "total", "createdAt"}`.
 Промокод: `{"code", "type", "value", "validFrom", "validTo", "usageLimit", "usedCount", "minOrderAmount", "active"}`.
-`usedCount` — сколько заказов использовали промокод; присланное клиентом значение сервис не принимает.
+`usedCount` — сколько заказов использовали промокод. Присланное в запросе значение сервис не учитывает: новый промокод
+всегда создаётся с `usedCount` 0.
 
 Акционный товар (`promotional: true`) уже продаётся по специальной цене.
 
