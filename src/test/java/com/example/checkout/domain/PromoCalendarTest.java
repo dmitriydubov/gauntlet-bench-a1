@@ -22,4 +22,14 @@ class PromoCalendarTest {
         Clock clock = Clock.fixed(Instant.parse(instant), ZoneId.of(clockZone));
         assertEquals(LocalDate.parse(today), PromoCalendar.today(clock));
     }
+
+    @ParameterizedTest
+    @CsvSource({
+        "2027-08-31T20:59:59.999Z, 2027-08-31",
+        "2027-08-31T21:00:00Z, 2027-09-01",
+        "2027-05-31T21:00:00Z, 2027-06-01"
+    })
+    void theDateOfAMomentIsItsDateInMoscow(String moment, String date) {
+        assertEquals(LocalDate.parse(date), PromoCalendar.dateOf(Instant.parse(moment)));
+    }
 }

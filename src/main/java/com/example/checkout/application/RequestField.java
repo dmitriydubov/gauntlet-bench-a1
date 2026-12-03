@@ -3,9 +3,9 @@ package com.example.checkout.application;
 import java.util.Optional;
 
 /**
- * A field of a request as the client sent it: a value of the expected kind, no value at all (the field is absent or
- * {@code null}), or a value of another kind, such as text where a number is expected. A field that cannot be read is
- * refused with its name, so the client learns which field to fix.
+ * Поле запроса так, как его прислал клиент: значение ожидаемого типа, отсутствие значения (поля нет или оно
+ * {@code null}) или значение другого типа, например текст вместо числа. Поле, которое нельзя прочитать, отклоняется
+ * по имени, чтобы клиент знал, что исправить.
  */
 public final class RequestField<T> {
 
@@ -32,19 +32,26 @@ public final class RequestField<T> {
     }
 
     /**
-     * The value of a field the request must have; an absent or malformed field is refused by its name.
+     * Значение обязательного поля; отсутствующее поле и поле другого типа отклоняются по имени.
      */
     public T required(String name) {
         return value.orElseThrow(() -> CheckoutException.invalid(name));
     }
 
     /**
-     * The value of an optional field, the fallback when the field is absent; a malformed field is refused by its name.
+     * Значение необязательного поля или значение по умолчанию, если поля нет; поле другого типа отклоняется по имени.
      */
     public T orElse(String name, T fallback) {
+        return optional(name).orElse(fallback);
+    }
+
+    /**
+     * Значение необязательного поля; пусто, если поля нет. Поле другого типа отклоняется по имени.
+     */
+    public Optional<T> optional(String name) {
         if (state == State.MALFORMED) {
             throw CheckoutException.invalid(name);
         }
-        return value.orElse(fallback);
+        return value;
     }
 }

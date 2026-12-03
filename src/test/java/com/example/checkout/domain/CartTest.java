@@ -173,8 +173,8 @@ class CartTest {
     @Test
     void anOrderKeepsItsOwnCopyOfTheLines() {
         List<CartLine> lines = new ArrayList<>(List.of(new CartLine(TEA, 1)));
-        Order order = new Order("o1", "c1", lines, Money.parse("120.50"), Money.parse("120.50"),
-                java.time.Instant.parse("2027-01-01T00:00:00Z"));
+        Order order = new Order("o1", "c1", lines, Money.parse("120.50"), Optional.empty(), Money.ZERO,
+                Money.parse("120.50"), java.time.Instant.parse("2027-01-01T00:00:00Z"));
         lines.clear();
         assertEquals(1, order.lines().size());
     }

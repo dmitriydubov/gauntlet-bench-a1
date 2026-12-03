@@ -1,39 +1,49 @@
 package com.example.checkout.application;
 
-import com.example.checkout.domain.Cart;
-import com.example.checkout.domain.Money;
+import com.example.checkout.domain.CartSnapshot;
 import com.example.checkout.domain.Order;
-import java.time.Clock;
+import com.example.checkout.domain.PricedCart;
+import com.example.checkout.domain.PromoCheck;
 
 /**
- * Orders: placing one from a cart and reading it. The cart stays as it is after the order.
+ * Заказы: оформление из корзины и чтение. Заказ строится из цены заказа целиком до засчёта использования
+ * промокода, а после засчёта остаётся только сохранить его: отказ по любому правилу ничего не засчитывает.
+ * Корзина после заказа не меняется, промокод остаётся закреплённым.
  */
 public final class OrderService {
 
-    private final CartRepository carts;
+    private final OrderPricing pricing;
+    private final PromoCodeUsage usage;
     private final OrderRepository orders;
     private final IdGenerator ids;
-    private final Clock clock;
 
-    public OrderService(CartRepository carts, OrderRepository orders, IdGenerator ids, Clock clock) {
-        this.carts = carts;
+    public OrderService(OrderPricing pricing, PromoCodeUsage usage, OrderRepository orders, IdGenerator ids) {
+        this.pricing = pricing;
+        this.usage = usage;
         this.orders = orders;
         this.ids = ids;
-        this.clock = clock;
     }
 
+    /**
+     * Оформляет новый заказ корзины. Отказы — как у цены заказа, и ещё 422 {@code PROMO_NOT_APPLICABLE}
+     * {@code USAGE_LIMIT_REACHED}, если последнее использование промокода забрал одновременный заказ.
+     */
     public Order place(String cartId) {
-        Cart cart = carts.find(cartId).orElseThrow(() -> CheckoutException.notFound("cart", cartId));
-        if (cart.isEmpty()) {
-            throw CheckoutException.unprocessable("EMPTY_CART", cartId);
-        }
-        Money subtotal = cart.subtotal();
-        Order order = new Order(ids.next(), cart.id(), cart.lines(), subtotal, subtotal, clock.instant());
+        OrderQuote quote = pricing.quote(cartId);
+        Order order = order(ids.next(), quote);
+        usage.count(quote);
         orders.save(order);
         return order;
     }
 
     public Order get(String orderId) {
         return orders.find(orderId).orElseThrow(() -> CheckoutException.notFound("order", orderId));
+    }
+
+    private static Order order(String id, OrderQuote quote) {
+        PricedCart priced = quote.priced();
+        CartSnapshot cart = priced.cart();
+        return new Order(id, cart.id(), cart.lines(), cart.subtotal(), priced.promo().map(PromoCheck::code),
+                priced.discount(), priced.total(), quote.at());
     }
 }

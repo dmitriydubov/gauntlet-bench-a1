@@ -1,6 +1,7 @@
 package com.example.checkout.config;
 
 import com.example.checkout.adapter.memory.InMemoryCartRepository;
+import com.example.checkout.adapter.memory.InMemoryIdempotencyKeyRepository;
 import com.example.checkout.adapter.memory.InMemoryOrderRepository;
 import com.example.checkout.adapter.memory.InMemoryProductCatalog;
 import com.example.checkout.adapter.memory.InMemoryPromoCodeRepository;
@@ -9,8 +10,8 @@ import com.example.checkout.application.CartRepository;
 import com.example.checkout.application.CartService;
 import com.example.checkout.application.CatalogService;
 import com.example.checkout.application.IdGenerator;
+import com.example.checkout.application.IdempotencyKeyRepository;
 import com.example.checkout.application.OrderRepository;
-import com.example.checkout.application.OrderService;
 import com.example.checkout.application.ProductCatalog;
 import com.example.checkout.application.PromoCheckService;
 import com.example.checkout.application.PromoCodeRepository;
@@ -23,7 +24,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Сборка приложения: сервисы — обычные классы, адаптеры выбираются здесь. Время берётся только из бина
  * {@link Clock}, чтобы тест мог его подменить. Сервисы цены и промокода корзины собирает
- * {@link CartPromoConfiguration}.
+ * {@link CartPromoConfiguration}, сервисы заказа — {@link OrderConfiguration}.
  */
 @Configuration
 class CheckoutConfiguration {
@@ -59,6 +60,11 @@ class CheckoutConfiguration {
     }
 
     @Bean
+    IdempotencyKeyRepository idempotencyKeyRepository() {
+        return new InMemoryIdempotencyKeyRepository();
+    }
+
+    @Bean
     CatalogService catalogService(ProductCatalog catalog) {
         return new CatalogService(catalog);
     }
@@ -66,11 +72,6 @@ class CheckoutConfiguration {
     @Bean
     CartService cartService(CartRepository carts, ProductCatalog catalog, IdGenerator ids, CartPrices prices) {
         return new CartService(carts, catalog, ids, prices);
-    }
-
-    @Bean
-    OrderService orderService(CartRepository carts, OrderRepository orders, IdGenerator ids, Clock clock) {
-        return new OrderService(carts, orders, ids, clock);
     }
 
     @Bean

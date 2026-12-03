@@ -16,7 +16,7 @@
 | Пакет | Что | От кого зависит |
 |---|---|---|
 | `domain` | `Money`, `Product`, `Cart`, `CartLine`, `CartSnapshot`, `Order`, промокоды: `PromoCode`, `PromoType`, `PromoReason`, `PromoCheck`, `PromoCodePinning`; цена корзины: `CartPricing`, `PromoDiscount`, `PricedCart` | ни от кого |
-| `application` | сервисы (`CatalogService`, `CartService`, `CartPrices`, `CartPromoCodeService`, `OrderService`, `PromoCodeService`, `PromoCheckService`), порты хранилищ, `CheckoutException` | `domain` |
+| `application` | сервисы (`CatalogService`, `CartService`, `CartPrices`, `CartPromoCodeService`, `OrderPricing`, `PromoCodeUsage`, `OrderService`, `IdempotentOrders`, `PromoCodeService`, `PromoCheckService`), порты хранилищ и ключей повтора, `CheckoutException` | `domain` |
 | `adapter.web` | HTTP API, JSON-представления, обработка ошибок | `application`, `domain` |
 | `adapter.memory` | хранилища в памяти | `application`, `domain` |
 | `config` | сборка приложения: бины сервисов, хранилищ, `Clock` | все остальные |
@@ -39,7 +39,7 @@
 | `POST /api/carts` | — | 201, корзина |
 | `POST /api/carts/{cartId}/items` | `{"sku", "quantity"}` | 200, корзина |
 | `GET /api/carts/{cartId}` | — | 200, корзина |
-| `POST /api/orders` | `{"cartId"}` | 201, заказ; 422 `EMPTY_CART` |
+| `POST /api/orders` | `{"cartId", "idempotencyKey"}` | 201, новый заказ; 200, заказ, уже оформленный по этому ключу; 400 `VALIDATION` `cartId`, `idempotencyKey` или `body`; 404 `NOT_FOUND`; 409 `IDEMPOTENCY_CONFLICT`; 422 `EMPTY_CART` или `PROMO_NOT_APPLICABLE` |
 | `GET /api/orders/{orderId}` | — | 200, заказ |
 | `POST /api/promo-codes` | `{"code", "type", "value", "validFrom", "validTo", "usageLimit", "minOrderAmount", "active"}` | 201, промокод; 400 `VALIDATION` с первым неверным полем; 409 `DUPLICATE_CODE` |
 | `GET /api/promo-codes/{code}` | — | 200, промокод; 404 `NOT_FOUND` |
@@ -50,7 +50,8 @@
 Корзина: `{"id", "items": [{"sku", "name", "price", "quantity", "total", "promotional"}], "subtotal",
 "eligibleSubtotal", "promo": {"code", "applicable", "reason"}, "discount", "total"}`; `promo` — `null`, если промокод
 не закреплён. Ключи идут в этом порядке во всех ответах с корзиной.
-Заказ: `{"id", "cartId", "items", "subtotal", "total", "createdAt"}`.
+Заказ: `{"id", "cartId", "items", "subtotal", "promoCode", "discount", "total", "createdAt"}`; `promoCode` — код
+промокода заказа или `null`, `total` = `subtotal` − `discount`. Ключи идут в этом порядке во всех ответах с заказом.
 Промокод: `{"code", "type", "value", "validFrom", "validTo", "usageLimit", "usedCount", "minOrderAmount", "active"}`.
 `usedCount` — сколько заказов использовали промокод. Присланное в запросе значение сервис не учитывает: новый промокод
 всегда создаётся с `usedCount` 0.
@@ -118,3 +119,42 @@
 Закреплённый промокод, который перестал быть применим (например, вышел срок), остаётся закреплённым с
 `applicable: false` и причиной, скидка — `"0.00"`. Добавление товара, закрепление, снятие и чтение одной корзины идут
 под её замком: суммы и промокод одного ответа относятся к одному составу корзины.
+
+## Заказ
+
+`POST /api/orders` строит заказ из одного снимка корзины и того же расчёта скидки, что ответ корзины, на момент
+оформления: часы читаются один раз, и из этого момента берутся `createdAt` и дата по Москве для проверки промокода.
+Закреплённый промокод проверяется так же, как в проверке применимости. Не применим — 422 `PROMO_NOT_APPLICABLE`,
+`detail` — первая причина, заказа нет. Применим — заказ получает скидку, а `usedCount` промокода растёт на 1, в том
+числе при скидке `"0.00"`. Скидка и сумма к оплате фиксируются в заказе и при чтении не пересчитываются. Корзина
+после заказа не меняется, промокод остаётся закреплённым.
+
+Лимит `usageLimit` строгий: проверка промокода и рост `usedCount` — одна атомарная замена в справочнике, поэтому
+одновременные заказы не превышают лимит, а лишние получают 422 `PROMO_NOT_APPLICABLE` с `USAGE_LIMIT_REACHED`.
+`GET /api/promo-codes/{code}` показывает актуальный `usedCount`.
+
+Отказы по порядку:
+
+- тело не читается как JSON-объект, его нет или оно `null` — 400 `VALIDATION`, `detail` — `body`;
+- нет `cartId`, он `null` или из пробелов — 400 `VALIDATION`, `detail` — `cartId`;
+- неверный `idempotencyKey` — 400 `VALIDATION`, `detail` — `idempotencyKey`;
+- ключ уже занят запросом с другим `cartId` — 409 `IDEMPOTENCY_CONFLICT`, `detail` — ключ;
+- нет корзины — 404 `NOT_FOUND`;
+- корзина пуста — 422 `EMPTY_CART`, `detail` — id корзины;
+- промокод не применим — 422 `PROMO_NOT_APPLICABLE`, `detail` — причина.
+
+### Повтор запроса
+
+`idempotencyKey` необязателен: отсутствие поля и `null` значат, что ключа нет, и тогда каждый запрос создаёт новый
+заказ. Присланный ключ — строка JSON, непустая и не длиннее 64 символов Unicode (кодовых точек); строка из одних
+пробельных символов (`Character.isWhitespace`) считается пустой, неразрывный пробел U+00A0 — обычный символ. Ключ
+сравнивается как прислан, без обрезки пробелов и с учётом регистра.
+
+Первый запрос с ключом занимает его и оформляет заказ: 201. Запрос с тем же ключом и тем же `cartId` получает 200 и
+тот же заказ, даже если корзину изменили или промокод с тех пор перестал быть применим; новый заказ не создаётся,
+`usedCount` не растёт. Пока первый запрос оформляется, повторы ждут его исхода и получают тот же заказ или тот же
+отказ. Запрос с тем же ключом и другим `cartId`, в том числе с несуществующей корзиной, сразу получает 409.
+
+Ключ занимает только созданный заказ: отказ 404 или 422 освобождает ключ, и следующий запрос с ним оформляется
+заново. Ключи хранятся в памяти процесса вместе с заказами и не очищаются; после перезапуска сервиса повтор с
+прежним ключом создаёт новый заказ.

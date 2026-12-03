@@ -1,10 +1,12 @@
 package com.example.checkout.acceptance;
 
 import com.example.checkout.adapter.memory.InMemoryCartRepository;
+import com.example.checkout.adapter.memory.InMemoryIdempotencyKeyRepository;
 import com.example.checkout.adapter.memory.InMemoryOrderRepository;
 import com.example.checkout.adapter.memory.InMemoryProductCatalog;
 import com.example.checkout.adapter.memory.InMemoryPromoCodeRepository;
 import com.example.checkout.application.CartRepository;
+import com.example.checkout.application.IdempotencyKeyRepository;
 import com.example.checkout.application.OrderRepository;
 import com.example.checkout.application.ProductCatalog;
 import com.example.checkout.application.PromoCodeRepository;
@@ -15,8 +17,8 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
 
 /**
- * The beans the stand puts in front of the application: a clock the scenarios set, stores that start empty in every
- * scenario, and the state of one scenario.
+ * Бины, которые стенд ставит перед приложением: часы, которые переставляют сценарии, хранилища, пустые в начале
+ * каждого сценария, и состояние одного сценария.
  */
 @TestConfiguration(proxyBeanMethods = false)
 class AcceptanceStand {
@@ -54,6 +56,12 @@ class AcceptanceStand {
     @Primary
     PromoCodeRepository freshPromoCodeRepository(FreshStores stores) {
         return stores.of(PromoCodeRepository.class, InMemoryPromoCodeRepository::new);
+    }
+
+    @Bean
+    @Primary
+    IdempotencyKeyRepository freshIdempotencyKeyRepository(FreshStores stores) {
+        return stores.of(IdempotencyKeyRepository.class, InMemoryIdempotencyKeyRepository::new);
     }
 
     @Bean

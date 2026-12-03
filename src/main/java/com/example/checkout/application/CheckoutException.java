@@ -1,24 +1,28 @@
 package com.example.checkout.application;
 
+import com.example.checkout.domain.PromoReason;
+
 /**
- * A request the service refuses. The kind decides the HTTP status; the code and the detail go to the client as
- * {@code {"error": code, "detail": detail}}.
+ * Отказ сервиса в запросе. Вид отказа задаёт HTTP-статус, код и подробность уходят клиенту как
+ * {@code {"error": код, "detail": подробность}}.
  */
 public final class CheckoutException extends RuntimeException {
 
     /**
-     * Why the request is refused.
+     * Почему запрос отклонён.
      */
     public enum Kind {
-        /** The request itself is malformed: HTTP 400. */
+        /** Запрос составлен неверно: HTTP 400. */
         INVALID,
-        /** What the request names does not exist: HTTP 404. */
+        /** То, что назвал запрос, не существует: HTTP 404. */
         NOT_FOUND,
-        /** The request clashes with the current state: HTTP 409. */
+        /** Запрос противоречит текущему состоянию: HTTP 409. */
         CONFLICT,
-        /** The request is well formed, but a business rule refuses it: HTTP 422. */
+        /** Запрос составлен верно, но его отклоняет бизнес-правило: HTTP 422. */
         UNPROCESSABLE
     }
+
+    private static final String PROMO_NOT_APPLICABLE = "PROMO_NOT_APPLICABLE";
 
     private final Kind kind;
     private final String code;
@@ -45,6 +49,14 @@ public final class CheckoutException extends RuntimeException {
 
     public static CheckoutException unprocessable(String code, String detail) {
         return new CheckoutException(Kind.UNPROCESSABLE, code, detail);
+    }
+
+    /**
+     * Промокод не применим: 422 {@code PROMO_NOT_APPLICABLE}, подробность — причина. Так отказывают и применение
+     * промокода к корзине, и заказ.
+     */
+    public static CheckoutException promoNotApplicable(PromoReason reason) {
+        return unprocessable(PROMO_NOT_APPLICABLE, reason.name());
     }
 
     public Kind kind() {

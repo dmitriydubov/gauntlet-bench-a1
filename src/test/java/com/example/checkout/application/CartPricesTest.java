@@ -58,6 +58,18 @@ class CartPricesTest {
         assertEquals(Money.parse("1000.00"), missing.total());
     }
 
+    // Дату применимости можно передать явно: цена заказа считается на дату своего момента, а не по второму чтению
+    // часов.
+    @Test
+    void theCartIsPricedOnTheDateGivenWhateverTheClockSays() {
+        shelf.put(summer10(true));
+        CartSnapshot cart = teaCart(true);
+        CartPrices prices = prices("2027-07-15T09:00:00Z");
+        PricedCart expired = prices.price(cart, LocalDate.parse("2027-09-01"));
+        assertEquals(Optional.of(new PromoCheck("SUMMER10", Optional.of(PromoReason.EXPIRED))), expired.promo());
+        assertEquals(Money.parse("100.00"), prices.price(cart, LocalDate.parse("2027-08-31")).discount());
+    }
+
     private CartPrices prices(String now) {
         return new CartPrices(new PromoCodeService(shelf), Clock.fixed(Instant.parse(now), ZoneOffset.UTC));
     }
