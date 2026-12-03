@@ -102,7 +102,7 @@
 так же, как в проверке применимости. Отказы по порядку:
 
 - нет `code`, он пустой, не строка JSON, запрос без тела или тело `null` — 400 `VALIDATION`, `detail` — `code`;
-- тело — другое значение JSON, не объект, или не JSON — 400 `VALIDATION`, `detail` — `body`;
+- тело с `Content-Type: application/json` не читается как JSON-объект — 400 `VALIDATION`, `detail` — `body`;
 - нет корзины — 404;
 - промокод не применим — 422 `PROMO_NOT_APPLICABLE`, `detail` — причина, и корзина не меняется.
 

@@ -1,12 +1,12 @@
 package com.example.checkout.adapter.web;
 
 import com.example.checkout.adapter.web.PromoViews.PromoCheckView;
-import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.example.checkout.domain.CartLine;
 import com.example.checkout.domain.CartSnapshot;
 import com.example.checkout.domain.Order;
 import com.example.checkout.domain.PricedCart;
 import com.example.checkout.domain.Product;
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import java.util.List;
 import java.util.Optional;
 
