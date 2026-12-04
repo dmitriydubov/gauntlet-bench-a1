@@ -1,11 +1,12 @@
 package com.example.checkout.domain;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
 /**
- * The dates of promo codes are calendar dates in Moscow, whatever zone the clock of the service keeps.
+ * Календарь промокодов: даты действия промокода — календарные даты по Москве, в какой бы зоне ни шли часы сервиса.
  */
 public final class PromoCalendar {
 
@@ -14,7 +15,17 @@ public final class PromoCalendar {
     private PromoCalendar() {
     }
 
+    /**
+     * Сегодняшняя дата по Москве по часам сервиса.
+     */
     public static LocalDate today(Clock clock) {
-        return LocalDate.ofInstant(clock.instant(), MOSCOW);
+        return dateOf(clock.instant());
+    }
+
+    /**
+     * Дата по Москве в этот момент.
+     */
+    public static LocalDate dateOf(Instant moment) {
+        return LocalDate.ofInstant(moment, MOSCOW);
     }
 }

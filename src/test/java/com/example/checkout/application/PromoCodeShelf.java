@@ -5,10 +5,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.UnaryOperator;
 
 /**
  * Справочник промокодов для тестов: тест кладёт и убирает промокоды напрямую, в том числе с любым {@code usedCount},
- * а справочник считает попытки добавить промокод.
+ * а справочник считает попытки добавить промокод. Замена промокода атомарна, как в справочнике сервиса.
  */
 final class PromoCodeShelf implements PromoCodeRepository {
 
@@ -36,5 +37,10 @@ final class PromoCodeShelf implements PromoCodeRepository {
     @Override
     public Optional<PromoCode> find(String code) {
         return Optional.ofNullable(promoCodes.get(code));
+    }
+
+    @Override
+    public Optional<PromoCode> update(String code, UnaryOperator<PromoCode> change) {
+        return Optional.ofNullable(promoCodes.computeIfPresent(code, (found, promoCode) -> change.apply(promoCode)));
     }
 }

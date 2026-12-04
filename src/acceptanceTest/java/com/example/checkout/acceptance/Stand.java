@@ -1,6 +1,7 @@
 package com.example.checkout.acceptance;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -11,14 +12,17 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Состояние одного сценария и его путь к сервису: собираемое тело запроса, текущая корзина сценария, корзины по
- * именам и последний ответ. Запросы идут обычным JSON по HTTP к приложению на его случайном порту.
+ * Состояние одного сценария и его путь к сервису: собираемое тело запроса, текущая корзина сценария, корзины и
+ * заказы по именам и последний ответ. Запросы идут обычным JSON по HTTP к приложению на его случайном порту.
  */
 public class Stand {
 
@@ -32,6 +36,7 @@ public class Stand {
     private ObjectNode body = JSON.createObjectNode();
     private String cartId = "";
     private final Map<String, String> namedCarts = new HashMap<>();
+    private final Map<String, JsonNode> rememberedOrders = new HashMap<>();
     private Reply reply = new Reply(0, "");
 
     Stand(int port) {
@@ -97,6 +102,36 @@ public class Stand {
         return reply;
     }
 
+    public void rememberOrder(String name, JsonNode order) {
+        rememberedOrders.put(name, order);
+    }
+
+    /**
+     * Заказ, запомненный сценарием под этим именем, — тело ответа целиком.
+     */
+    public JsonNode rememberedOrder(String name) {
+        JsonNode order = rememberedOrders.get(name);
+        assertNotNull(order, name);
+        return order;
+    }
+
+    /**
+     * Тело запроса на оформление заказа: {@code {"cartId": …}} и, если ключ задан, поле {@code idempotencyKey} с этим
+     * значением JSON как есть.
+     */
+    public static String orderBody(String cartId, Optional<JsonNode> key) {
+        ObjectNode order = JSON.createObjectNode().put("cartId", cartId);
+        key.ifPresent(value -> order.set("idempotencyKey", value));
+        return JSON.writeValueAsString(order);
+    }
+
+    /**
+     * Строка JSON с этим текстом: кавычки и экранирование добавляет запись JSON.
+     */
+    public static JsonNode string(String text) {
+        return JSON.getNodeFactory().stringNode(text);
+    }
+
     /**
      * Создаёт пустую корзину и возвращает её id.
      */
@@ -113,8 +148,7 @@ public class Stand {
     }
 
     public Reply post(String path, String json) {
-        return send(HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json)).build());
+        return send(jsonPost(path, json));
     }
 
     public Reply postBody(String path) {
@@ -129,12 +163,28 @@ public class Stand {
                 .POST(HttpRequest.BodyPublishers.noBody()).build());
     }
 
+    /**
+     * Отправляет все POST с этими телами сразу, не дожидаясь ответов, и потом собирает все ответы в порядке тел.
+     * Последний ответ сценария не меняется.
+     */
+    public List<Reply> postAtOnce(String path, List<String> bodies) {
+        List<CompletableFuture<HttpResponse<String>>> sent = bodies.stream()
+                .map(json -> client.sendAsync(jsonPost(path, json), HttpResponse.BodyHandlers.ofString())).toList();
+        return sent.stream().map(CompletableFuture::join)
+                .map(response -> new Reply(response.statusCode(), response.body())).toList();
+    }
+
     public Reply get(String path) {
         return send(HttpRequest.newBuilder(uri(path)).GET().build());
     }
 
     public Reply delete(String path) {
         return send(HttpRequest.newBuilder(uri(path)).DELETE().build());
+    }
+
+    private HttpRequest jsonPost(String path, String json) {
+        return HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json)).build();
     }
 
     private URI uri(String path) {

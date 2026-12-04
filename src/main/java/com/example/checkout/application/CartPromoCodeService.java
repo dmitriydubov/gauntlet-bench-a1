@@ -20,7 +20,6 @@ import java.util.Optional;
 public final class CartPromoCodeService {
 
     private static final String CODE_FIELD = "code";
-    private static final String NOT_APPLICABLE = "PROMO_NOT_APPLICABLE";
 
     private final CartRepository carts;
     private final PromoCodeService promoCodes;
@@ -43,11 +42,12 @@ public final class CartPromoCodeService {
         }
         LocalDate today = PromoCalendar.today(clock);
         Cart cart = find(cartId);
-        PromoCode promo = promoCodes.find(code).orElseThrow(() -> notApplicable(PromoReason.UNKNOWN_CODE));
+        PromoCode promo = promoCodes.find(code).orElseThrow(
+                () -> CheckoutException.promoNotApplicable(PromoReason.UNKNOWN_CODE));
         PromoCodePinning pinning = cart.pinPromoCode(promo, today);
         Optional<PromoReason> refusal = pinning.refusal();
         if (refusal.isPresent()) {
-            throw notApplicable(refusal.get());
+            throw CheckoutException.promoNotApplicable(refusal.get());
         }
         carts.save(cart);
         return CartPricing.price(pinning.cart(), Optional.of(promo), today);
@@ -66,9 +66,5 @@ public final class CartPromoCodeService {
 
     private Cart find(String cartId) {
         return carts.find(cartId).orElseThrow(() -> CheckoutException.notFound("cart", cartId));
-    }
-
-    private static CheckoutException notApplicable(PromoReason reason) {
-        return CheckoutException.unprocessable(NOT_APPLICABLE, reason.name());
     }
 }

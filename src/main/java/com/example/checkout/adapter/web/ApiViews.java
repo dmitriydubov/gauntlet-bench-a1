@@ -9,6 +9,7 @@ import com.example.checkout.domain.Product;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import java.util.List;
 import java.util.Optional;
+import tools.jackson.databind.JsonNode;
 
 /**
  * JSON-формы API. Суммы — строки с двумя знаками после точки, моменты времени — ISO-8601 в UTC.
@@ -60,14 +61,25 @@ final class ApiViews {
         }
     }
 
-    record PlaceOrderRequest(String cartId) {
+    /**
+     * Тело запроса на оформление заказа. Ключ повтора остаётся узлом JSON, чтобы отличить строку от значения другого
+     * типа; {@code cartId} Jackson приводит к строке, как и раньше.
+     */
+    record PlaceOrderRequest(String cartId, JsonNode idempotencyKey) {
     }
 
-    record OrderView(String id, String cartId, List<LineView> items, String subtotal, String total, String createdAt) {
+    /**
+     * Заказ. {@code promoCode} — код промокода заказа, {@code null} в JSON, если заказ без промокода;
+     * {@code discount} и {@code total} зафиксированы при оформлении. Порядок ключей — часть API и задан явно.
+     */
+    @JsonPropertyOrder({"id", "cartId", "items", "subtotal", "promoCode", "discount", "total", "createdAt"})
+    record OrderView(String id, String cartId, List<LineView> items, String subtotal, Optional<String> promoCode,
+            String discount, String total, String createdAt) {
 
         static OrderView of(Order order) {
             return new OrderView(order.id(), order.cartId(), LineView.of(order.lines()), order.subtotal().toString(),
-                    order.total().toString(), order.createdAt().toString());
+                    order.promoCode(), order.discount().toString(), order.total().toString(),
+                    order.createdAt().toString());
         }
     }
 
